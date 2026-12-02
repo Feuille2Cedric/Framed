@@ -211,14 +211,25 @@
 
   function renderHistory() {
     elements.guessHistory.replaceChildren();
-    state.guesses.forEach((guess) => {
+    state.guesses.forEach((guess, index) => {
       const row = document.createElement("div");
       row.className = `guess-row${guess.correct ? " is-correct" : ""}${guess.skipped ? " is-skip" : ""}`;
+      if (!guess.correct && !guess.skipped) row.classList.add("is-miss");
+      if (index === state.guesses.length - 1 && index === renderHistory.lastCount) row.classList.add("is-new");
+      const stub = document.createElement("span");
+      stub.className = "guess-row__stub";
+      stub.setAttribute("aria-hidden", "true");
+      stub.textContent = String(index + 1).padStart(2, "0");
       const marker = document.createElement("span");
+      marker.className = "guess-row__mark";
       marker.textContent = guess.correct ? "✓" : "×";
-      row.append(marker, document.createTextNode(guess.skipped ? "Passé" : guess.title));
+      const text = document.createElement("span");
+      text.className = "guess-row__text";
+      text.textContent = guess.skipped ? "Passé" : guess.title;
+      row.append(stub, marker, text);
       elements.guessHistory.append(row);
     });
+    renderHistory.lastCount = state.guesses.length;
   }
 
   function getStats() {
@@ -355,7 +366,15 @@
       button.role = "option";
       button.id = `suggestion-${index}`;
       button.setAttribute("aria-selected", "false");
-      button.textContent = movie.displayTitle;
+      const yearMatch = /^(.*\S)\s*\((\d{4})\)$/.exec(String(movie.displayTitle));
+      if (yearMatch) {
+        const titleText = document.createElement("span");
+        titleText.textContent = yearMatch[1];
+        const year = document.createElement("span");
+        year.className = "suggestion__year";
+        year.textContent = yearMatch[2];
+        button.append(titleText, year);
+      } else button.textContent = movie.displayTitle;
       button.addEventListener("mousedown", (event) => {
         event.preventDefault();
         selectSuggestion(movie);
